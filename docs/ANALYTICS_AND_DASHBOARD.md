@@ -241,3 +241,65 @@ The writer tests use an isolated test database to avoid modifying dashboard demo
 - Confirm the final CMS and HLL output schemas.
 - Connect measured benchmark results.
 - Complete end-to-end testing with all team modules.
+## Streaming Integration with Rahaf's Pipeline
+
+The analytics and MongoDB components have been integrated with Rahaf's Spark Structured Streaming pipeline without modifying her streaming implementation.
+
+### Integration Changes
+
+- Updated `StreamingMongoWriter.scala` to support both nested window structures and flattened window columns.
+- Integrated `StreamingMongoJob.scala` with KafkaStreamReader, SparkSessionConfig, and StreamingJob.
+- Implemented MongoDB upserts using hashtag, window_start, and window_end as the composite identifier.
+- Used a separate checkpoint directory for MongoDB streaming.
+- Verified checkpoint recovery after a failed micro-batch.
+- Connected the Live Streaming and Rising Hashtags dashboard pages to real streamed WASM data.
+
+### Integration Test Results
+
+| Test | Result |
+|---|---|
+| Scala compilation | Passed |
+| MongoDB upsert test | Passed |
+| Kafka connectivity | Passed |
+| Spark Structured Streaming | Passed |
+| Checkpoint recovery | Passed |
+| MongoDB streaming writes | Passed |
+| Live Streaming dashboard | Passed |
+| Rising Hashtags window comparison | Passed |
+
+The integration test produced 107 hashtag events across two consecutive five-minute windows and stored 21 aggregated MongoDB documents.
+
+The Rising Hashtags page successfully compared the two windows. No rising hashtags were observed in this particular replay.
+
+### Run Streaming Integration
+
+Start the required services:
+
+```bash
+docker compose up -d
+```
+
+Run the MongoDB streaming job from sbt Shell:
+
+```bash
+runMain arabtrend.database.StreamingMongoJob
+```
+
+Start the Kafka producer:
+
+```bash
+python producer/kafka_producer.py --brokers 127.0.0.1:19092 --rate 10 --limit 500
+```
+
+Start the dashboard:
+
+```bash
+python -m streamlit run dashboard/app.py
+```
+
+### Remaining Integration
+
+- Integrate Mohammed's Count-Min Sketch results.
+- Integrate HyperLogLog results.
+- Connect actual performance benchmark results.
+- Perform final full-system integration testing.
