@@ -1,6 +1,11 @@
-
 import streamlit as st
 import plotly.express as px
+
+from sentiment import render_sentiment_page
+from live import render_live_page
+from rising import render_rising_page
+from probabilistic import render_probabilistic_page
+from benchmark import render_benchmark_page
 
 from database import (
     DB_NAME,
@@ -21,6 +26,7 @@ st.set_page_config(
 
 # Sidebar
 with st.sidebar:
+
     st.title("ArabTrend")
 
     st.caption("Big Data Analytics Platform")
@@ -34,7 +40,12 @@ with st.sidebar:
         [
             "Overview",
             "Hashtag Analytics",
-            "Hashtag Ranking"
+            "Hashtag Ranking",
+            "Sentiment Analytics",
+            "Live Streaming",
+            "Rising Hashtags",
+            "Probabilistic Analytics",
+            "Performance Benchmark"
         ]
     )
 
@@ -47,12 +58,14 @@ with st.sidebar:
     try:
         check_connection()
         st.success("MongoDB Connected")
+
     except Exception as e:
         st.error("MongoDB Disconnected")
         st.error(str(e))
         st.stop()
 
     if st.button("Refresh Data"):
+        st.cache_data.clear()
         st.rerun()
 
 
@@ -69,20 +82,29 @@ if DB_NAME == "arabtrend_test":
 st.divider()
 
 
-# Load data
-try:
-    summary = get_summary()
-    counts = get_hashtag_counts()
-    top = get_top_hashtags()
-    percentages = get_hashtag_percentages()
-    ranking = get_hashtag_ranking()
+# Load batch data only when needed
+if page in [
+    "Overview",
+    "Hashtag Analytics",
+    "Hashtag Ranking"
+]:
 
-except Exception as e:
-    st.error(f"Failed to load data: {e}")
-    st.stop()
+    try:
+        summary = get_summary()
+        counts = get_hashtag_counts()
+        top = get_top_hashtags()
+        percentages = get_hashtag_percentages()
+        ranking = get_hashtag_ranking()
+
+    except Exception as e:
+        st.error(f"Failed to load data: {e}")
+        st.stop()
 
 
+# ==========================================
 # Overview Page
+# ==========================================
+
 if page == "Overview":
 
     st.header("Dataset Overview")
@@ -91,6 +113,7 @@ if page == "Overview":
     unique_posts = 0
 
     if not summary.empty:
+
         total_posts = int(
             summary.iloc[0]["total_posts"]
         )
@@ -124,47 +147,60 @@ if page == "Overview":
 
     if not top.empty:
 
-       fig = px.bar(
-           top,
-           x="post_count",
-           y="hashtag",
-           orientation="h",
-           text="post_count",
-           color_discrete_sequence=["#7C3AED"],
-           labels={
-               "post_count": "Number of Posts",
-               "hashtag": "Hashtag"
-           }
-       )
+        fig = px.bar(
+            top,
+            x="post_count",
+            y="hashtag",
+            orientation="h",
+            text="post_count",
+            color_discrete_sequence=["#7C3AED"],
+            labels={
+                "post_count": "Number of Posts",
+                "hashtag": "Hashtag"
+            }
+        )
 
-       fig.update_traces(
-           textposition="outside",
-           cliponaxis=False
-       )
+        fig.update_traces(
+            textposition="outside",
+            cliponaxis=False
+        )
 
-       fig.update_layout(
-           height=400,
-           yaxis=dict(
-               categoryorder="total ascending"
-           ),
-           xaxis=dict(
-               range=[0, max(top["post_count"]) * 1.2],
-               dtick=2000
-           ),
-           showlegend=False,
-           margin=dict(l=20, r=40, t=20, b=20)
-       )
+        fig.update_layout(
+            height=400,
+            yaxis=dict(
+                categoryorder="total ascending"
+            ),
+            xaxis=dict(
+                range=[
+                    0,
+                    max(top["post_count"]) * 1.2
+                ],
+                tickmode="auto",
+                nticks=8,
+                tickformat=",d"
+            ),
+            showlegend=False,
+            margin=dict(
+                l=20,
+                r=40,
+                t=20,
+                b=20
+            )
+        )
 
-       st.plotly_chart(
-           fig,
-           use_container_width=True
-       )
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
     else:
         st.warning("No hashtag data available.")
 
 
+# ==========================================
 # Hashtag Analytics Page
+# ==========================================
+
 elif page == "Hashtag Analytics":
 
     st.header("Hashtag Analytics")
@@ -178,6 +214,7 @@ elif page == "Hashtag Analytics":
         filtered = counts.copy()
 
         if search:
+
             filtered = filtered[
                 filtered["hashtag"].str.contains(
                     search,
@@ -192,6 +229,9 @@ elif page == "Hashtag Analytics":
             use_container_width=True,
             hide_index=True
         )
+
+    else:
+        st.warning("No hashtag data available.")
 
     st.divider()
 
@@ -211,7 +251,9 @@ elif page == "Hashtag Analytics":
             }
         )
 
-        fig.update_layout(showlegend=False)
+        fig.update_layout(
+            showlegend=False
+        )
 
         st.plotly_chart(
             fig,
@@ -224,8 +266,14 @@ elif page == "Hashtag Analytics":
             hide_index=True
         )
 
+    else:
+        st.warning("No percentage data available.")
 
-# Ranking Page
+
+# ==========================================
+# Hashtag Ranking Page
+# ==========================================
+
 elif page == "Hashtag Ranking":
 
     st.header("Hashtag Ranking")
@@ -256,7 +304,9 @@ elif page == "Hashtag Ranking":
             }
         )
 
-        fig.update_layout(showlegend=False)
+        fig.update_layout(
+            showlegend=False
+        )
 
         st.plotly_chart(
             fig,
@@ -267,7 +317,39 @@ elif page == "Hashtag Ranking":
         st.warning("No ranking data available.")
 
 
+# ==========================================
+# Sentiment Analytics Page
+# ==========================================
+
+elif page == "Sentiment Analytics":
+
+    try:
+        render_sentiment_page()
+
+    except Exception as e:
+        st.error(
+            f"Failed to load sentiment data: {e}"
+        )
+elif page == "Live Streaming":
+
+    render_live_page()
+
+
+elif page == "Rising Hashtags":
+
+    render_rising_page()
+
+elif page == "Probabilistic Analytics":
+
+    render_probabilistic_page()
+
+elif page == "Performance Benchmark":
+
+    render_benchmark_page()
+# ==========================================
 # Footer
+# ==========================================
+
 st.divider()
 
 st.caption(
