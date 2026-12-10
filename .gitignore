@@ -17,3 +17,5 @@ checkpoints/
 data/raw/
 data/processed/
 ml/models/
+models/sentiment/
+data/outputs/
