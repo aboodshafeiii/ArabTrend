@@ -1,5 +1,6 @@
 package arabtrend.database
 
+import arabtrend.probabilistic.WindowedSketches
 import arabtrend.streaming.{
   KafkaStreamReader,
   SparkSessionConfig,
@@ -10,12 +11,13 @@ object StreamingMongoJob {
 
   def main(args: Array[String]): Unit = {
 
+    val withSketches = args.lift(2).contains("sketches")
     val database =
       args.headOption.getOrElse("arabtrend")
 
     val checkpoint =
       args.lift(1).getOrElse(
-        "checkpoints/streaming-mongodb-v1"
+        if (withSketches) "checkpoints/streaming-sketches-v1" else "checkpoints/streaming-mongodb-v1"
       )
 
     val spark = SparkSessionConfig.create(
@@ -31,24 +33,19 @@ object StreamingMongoJob {
       // Read Kafka messages using Rahaf's reader
       val messages = KafkaStreamReader.read(spark)
 
-      // Parse and aggregate using Rahaf's pipeline
-      val counts = StreamingJob.results(messages)
-
-      println("===== STREAMING OUTPUT SCHEMA =====")
-      counts.printSchema()
-
-      // Connect Rahaf's streaming pipeline
-      // to Shuroq's MongoDB writer
-      val query = StreamingJob.startWithSink(
-        counts,
-        checkpoint
-      ) { (batchDF, batchId) =>
-
-        StreamingMongoWriter.writeHashtagCounts(
-          batchDF,
-          batchId,
-          database
-        )
+      val query = if (withSketches) {
+        val settings = WindowedSketches.settingsFromEnvironment
+        WindowedSketches.ensureMongoKeys(database)
+        WindowedSketches.start(WindowedSketches.exactEntities(messages), checkpoint) { (batchDF, batchId) =>
+          WindowedSketches.writeMongo(batchDF, batchId, database, settings)
+        }
+      } else {
+        val counts = StreamingJob.results(messages)
+        println("===== STREAMING OUTPUT SCHEMA =====")
+        counts.printSchema()
+        StreamingJob.startWithSink(counts, checkpoint) { (batchDF, batchId) =>
+          StreamingMongoWriter.writeHashtagCounts(batchDF, batchId, database)
+        }
       }
 
       println("===== STREAMING QUERY STARTED =====")
