@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -7,319 +8,764 @@ from database import (
     get_streaming_hashtag_counts
 )
 
+from components import (
+    page_header,
+    metric_card,
+    empty_state,
+    style_chart,
+    section_title,
+    PRIMARY
+)
 
-def render_live_page():
 
-    st.header("Live Streaming Analytics")
+# ==========================================
+# DATA PREPARATION
+# ==========================================
 
-    st.caption(
-        "Real-time hashtag analytics using Apache Kafka, "
-        "Spark Structured Streaming and MongoDB."
-    )
+def prepare_streaming_data(df):
 
-    if DB_NAME == "arabtrend_test":
-        st.info("Test Mode — Using demonstration data")
+    df = df.copy()
 
-    col1, col2 = st.columns(2)
+    required = {
+        "hashtag",
+        "window_start",
+        "window_end",
+        "count"
+    }
 
-    with col1:
-        auto_refresh = st.toggle(
-            "Enable Auto Refresh",
-            value=True
+    missing = required - set(df.columns)
+
+    if missing:
+        raise ValueError(
+            f"Missing columns: {sorted(missing)}"
         )
 
-    with col2:
-        refresh_interval = st.selectbox(
-            "Refresh Interval",
-            [5, 10, 15, 30],
-            index=0,
-            format_func=lambda x: f"{x} seconds"
-        )
-
-    @st.fragment(
-        run_every=refresh_interval if auto_refresh else None
+    df["window_start"] = pd.to_datetime(
+        df["window_start"],
+        utc=True,
+        errors="coerce"
     )
-    def live_content():
 
-        if st.button("Refresh Live Data"):
-            st.cache_data.clear()
+    df["window_end"] = pd.to_datetime(
+        df["window_end"],
+        utc=True,
+        errors="coerce"
+    )
 
-        try:
-            df = get_streaming_hashtag_counts()
+    df["count"] = pd.to_numeric(
+        df["count"],
+        errors="coerce"
+    )
 
-        except Exception as e:
-            st.error(f"Failed to load streaming data: {e}")
-            return
-
-        if df.empty:
-            st.warning(
-                "No streaming data available yet. "
-                "Waiting for incoming Kafka events."
-            )
-            return
-
-        required = [
+    df = df.dropna(
+        subset=[
             "hashtag",
             "window_start",
             "window_end",
             "count"
         ]
+    )
 
-        if not all(c in df.columns for c in required):
-            st.error("Invalid streaming data schema.")
+    df["count"] = df["count"].astype(int)
+
+    if "updated_at" in df.columns:
+
+        df["updated_at"] = pd.to_datetime(
+            df["updated_at"],
+            utc=True,
+            errors="coerce"
+        )
+
+    return df
+
+
+# ==========================================
+# WINDOW FORMATTING
+# ==========================================
+
+def format_window(window):
+
+    start, end = window
+
+    return (
+        f"{start.strftime('%d %b %Y | %H:%M')}"
+        f" - {end.strftime('%H:%M')} UTC"
+    )
+
+
+# ==========================================
+# LIVE STREAMING PAGE
+# ==========================================
+
+def render_live_page():
+
+    page_header(
+        "Live Streaming Analytics",
+        "Monitor hashtag activity and explore incoming streaming results.",
+        "📡"
+    )
+
+    if DB_NAME != "arabtrend":
+
+        st.info(
+            f"Viewing database: {DB_NAME}"
+        )
+
+    # ==========================================
+    # REFRESH CONTROLS
+    # ==========================================
+
+    with st.container(border=True):
+
+        c1, c2, c3 = st.columns([1, 1, 1])
+
+        with c1:
+
+            auto_refresh = st.toggle(
+                "Auto Refresh",
+                value=True,
+                key="live_auto_refresh"
+            )
+
+        with c2:
+
+            refresh_interval = st.selectbox(
+                "Refresh Interval",
+                [5, 10, 15, 30],
+                format_func=lambda x: f"{x} seconds",
+                key="live_refresh_interval",
+                disabled=not auto_refresh
+            )
+
+        with c3:
+
+            if auto_refresh:
+
+                st.markdown(
+                    "🟢 **Auto Refresh Active**"
+                )
+
+                st.caption(
+                    f"Updates every {refresh_interval}s"
+                )
+
+            else:
+
+                st.markdown(
+                    "⏸️ **Auto Refresh Paused**"
+                )
+
+                st.caption(
+                    "Manual refresh available"
+                )
+
+    # ==========================================
+    # AUTO REFRESH FRAGMENT
+    # ==========================================
+
+    @st.fragment(
+        run_every=(
+            refresh_interval
+            if auto_refresh
+            else None
+        )
+    )
+    def live_content():
+
+        left, right = st.columns([3, 1])
+
+        with left:
+
+            st.caption(
+                "Streaming results from MongoDB"
+            )
+
+        with right:
+
+            if st.button(
+                "🔄 Refresh Now",
+                key="live_manual_refresh",
+                use_container_width=True
+            ):
+
+                st.cache_data.clear()
+
+        # ==========================================
+        # LOAD DATA
+        # ==========================================
+
+        try:
+
+            df = get_streaming_hashtag_counts()
+
+            if df.empty:
+
+                empty_state(
+                    "Waiting for streaming results",
+                    "Start the Kafka producer and Spark streaming job. "
+                    "Finalized windows may take time to appear.",
+                    "📡"
+                )
+
+                return
+
+            df = prepare_streaming_data(df)
+
+        except Exception as error:
+
+            st.error(
+                "Unable to load streaming results."
+            )
+
+            with st.expander("Technical details"):
+
+                st.exception(error)
+
             return
 
-        df = df.copy()
+        if df.empty:
 
-        # Convert MongoDB timestamps
-        df["window_start"] = pd.to_datetime(
-            df["window_start"],
-            utc=True
-        )
+            empty_state(
+                "No valid streaming records"
+            )
 
-        df["window_end"] = pd.to_datetime(
-            df["window_end"],
-            utc=True
-        )
+            return
 
-        df["count"] = pd.to_numeric(
-            df["count"],
-            errors="raise"
-        )
+        # ==========================================
+        # WINDOW SELECTION
+        # ==========================================
 
-        df = df.sort_values(
-            ["window_start", "count"],
-            ascending=[False, False]
-        )
-
-        # Build window selection
-        windows = (
-            df[["window_start", "window_end"]]
+        windows = list(
+            df[
+                ["window_start", "window_end"]
+            ]
             .drop_duplicates()
             .sort_values(
                 "window_start",
                 ascending=False
             )
-        )
-
-        window_options = list(
-            windows.itertuples(index=False, name=None)
-        )
-
-        def format_window(window):
-
-            start, end = window
-
-            return (
-                f"{start:%Y-%m-%d %H:%M} - "
-                f"{end:%H:%M} UTC"
-            )
-
-        selected_window = st.selectbox(
-            "Select Time Window",
-            options=["Latest"] + window_options,
-            format_func=lambda w: (
-                "Latest Window"
-                if w == "Latest"
-                else format_window(w)
+            .itertuples(
+                index=False,
+                name=None
             )
         )
 
-        if selected_window == "Latest":
-            selected_window = window_options[0]
+        latest_window = windows[0]
 
-        selected_start, selected_end = selected_window
+        with st.container(border=True):
 
-        filtered = df[
-            (df["window_start"] == selected_start) &
-            (df["window_end"] == selected_end)
+            st.subheader("Time Window")
+
+            selected_option = st.selectbox(
+                "Select a streaming window",
+                ["Latest Available Window"] + windows,
+                format_func=lambda value: (
+                    value
+                    if isinstance(value, str)
+                    else format_window(value)
+                ),
+                key="live_selected_window"
+            )
+
+            if selected_option == "Latest Available Window":
+
+                selected_window = latest_window
+
+            else:
+
+                selected_window = selected_option
+
+            window_start, window_end = selected_window
+
+            st.caption(
+                f"Selected window: "
+                f"{format_window(selected_window)}"
+            )
+
+        selected = df[
+            (df["window_start"] == window_start)
+            &
+            (df["window_end"] == window_end)
         ].copy()
 
-        filtered = filtered.sort_values(
+        selected = selected.sort_values(
             ["count", "hashtag"],
             ascending=[False, True]
         )
 
-        if filtered.empty:
-            st.warning("No data for this window.")
+        if selected.empty:
+
+            empty_state(
+                "No data in this window"
+            )
+
             return
 
-        st.caption(
-            f"Selected Window: "
-            f"{format_window(selected_window)}"
+        # ==========================================
+        # METRICS
+        # ==========================================
+
+        total_events = int(
+            selected["count"].sum()
         )
 
-        st.caption(
-            "Recent window counts may change "
-            "as more events arrive."
+        active_hashtags = int(
+            selected["hashtag"].nunique()
         )
 
-        # Summary metrics
-        total_events = int(filtered["count"].sum())
+        top_hashtag = selected.iloc[0]["hashtag"]
 
-        unique_hashtags = filtered["hashtag"].nunique()
-
-        top_hashtag = filtered.iloc[0]["hashtag"]
-
-        top_count = int(filtered.iloc[0]["count"])
+        top_count = int(
+            selected.iloc[0]["count"]
+        )
 
         c1, c2, c3, c4 = st.columns(4)
 
-        c1.metric(
-            "Hashtag Events",
-            f"{total_events:,}"
-        )
+        with c1:
 
-        c2.metric(
-            "Active Hashtags",
-            f"{unique_hashtags:,}"
-        )
-
-        c3.metric(
-            "Trending Hashtag",
-            top_hashtag
-        )
-
-        c4.metric(
-            "Top Hashtag Count",
-            f"{top_count:,}"
-        )
-
-        st.divider()
-
-        # Top 10 hashtags
-        st.subheader("Top 10 Trending Hashtags")
-
-        top10 = filtered.head(10)
-
-        fig = px.bar(
-            top10,
-            x="count",
-            y="hashtag",
-            orientation="h",
-            text="count",
-            color_discrete_sequence=["#7C3AED"],
-            labels={
-                "count": "Hashtag Count",
-                "hashtag": "Hashtag"
-            }
-        )
-
-        fig.update_traces(
-            textposition="outside",
-            cliponaxis=False
-        )
-
-        fig.update_layout(
-            height=450,
-            showlegend=False,
-            yaxis=dict(
-                categoryorder="total ascending"
-            ),
-            xaxis=dict(
-                range=[
-                    0,
-                    max(1, top10["count"].max() * 1.2)
-                ],
-                tickmode="auto",
-                nticks=8,
-                tickformat=",d"
+            metric_card(
+                "Hashtag Events",
+                f"{total_events:,}",
+                "📊",
+                "Events in selected window"
             )
-        )
 
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
+        with c2:
 
-        st.divider()
+            metric_card(
+                "Active Hashtags",
+                f"{active_hashtags:,}",
+                "#️⃣",
+                "Distinct hashtag labels"
+            )
 
-        # All hashtags
-        st.subheader("Window Hashtag Details")
+        with c3:
 
-        search = st.text_input(
-            "Search for a hashtag",
-            key="live_hashtag_search"
-        )
+            metric_card(
+                "Trending Hashtag",
+                top_hashtag,
+                "🔥",
+                "Highest frequency"
+            )
 
-        table = filtered.copy()
+        with c4:
 
-        if search:
-            table = table[
-                table["hashtag"].str.contains(
-                    search,
-                    case=False,
-                    regex=False,
-                    na=False
-                )
-            ]
+            metric_card(
+                "Top Hashtag Count",
+                f"{top_count:,}",
+                "📈",
+                "Events for top hashtag"
+            )
 
-        st.dataframe(
-            table[
-                [
-                    "hashtag",
-                    "count",
-                    "window_start",
-                    "window_end"
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True
-        )
+        st.write("")
 
-        st.divider()
+        # ==========================================
+        # LAST UPDATE
+        # ==========================================
 
-        # Activity over time
-        st.subheader("Streaming Activity Over Time")
+        if "updated_at" in selected.columns:
 
-        activity = (
-            df.groupby(
-                "window_start",
-                as_index=False
-            )["count"]
-            .sum()
-            .sort_values("window_start")
-        )
+            last_updated = selected["updated_at"].max()
 
-        fig = px.line(
-            activity,
-            x="window_start",
-            y="count",
-            markers=True,
-            labels={
-                "window_start": "Time Window (UTC)",
-                "count": "Total Hashtag Events"
-            }
-        )
+            if pd.notna(last_updated):
 
-        fig.update_traces(
-            line_color="#7C3AED",
-            line_width=3
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
-
-        # Last update
-        if "updated_at" in df.columns:
-
-            last_update = pd.to_datetime(
-                df["updated_at"],
-                utc=True,
-                errors="coerce"
-            ).max()
-
-            if pd.notna(last_update):
                 st.caption(
-                    f"Last database update: "
-                    f"{last_update:%Y-%m-%d %H:%M:%S} UTC"
+                    "🕒 Last database update: "
+                    + last_updated.strftime(
+                        "%d %b %Y | %H:%M:%S UTC"
+                    )
                 )
 
         st.caption(
-            "Window Duration: 5 minutes | "
-            "Watermark: 10 minutes"
+            "Dashboard checked at: "
+            + pd.Timestamp.now(tz="UTC").strftime(
+                "%H:%M:%S UTC"
+            )
         )
+
+        # ==========================================
+        # TABS
+        # ==========================================
+
+        tab1, tab2, tab3, tab4 = st.tabs([
+            "🔥 Trending Hashtags",
+            "📈 Activity Timeline",
+            "📋 Data & Export",
+            "ℹ️ Streaming Details"
+        ])
+
+        # ==========================================
+        # TAB 1: TOP HASHTAGS
+        # ==========================================
+
+        with tab1:
+
+            section_title(
+                "Trending in Selected Window",
+                "Discover the most frequent hashtags."
+            )
+
+            limit = st.selectbox(
+                "Number of hashtags",
+                [5, 10, 20, 50],
+                index=1,
+                key="live_top_limit"
+            )
+
+            top = (
+                selected.head(limit)
+                .sort_values(
+                    "count",
+                    ascending=True
+                )
+            )
+
+            fig = px.bar(
+                top,
+                x="count",
+                y="hashtag",
+                orientation="h",
+                text="count",
+                color_discrete_sequence=[PRIMARY],
+                labels={
+                    "count": "Hashtag Events",
+                    "hashtag": "Hashtag"
+                }
+            )
+
+            fig.update_traces(
+                texttemplate="%{x:,.0f}",
+                textposition="outside",
+                cliponaxis=False
+            )
+
+            fig.update_xaxes(
+                range=[
+                    0,
+                    max(
+                        float(top["count"].max()) * 1.25,
+                        1
+                    )
+                ],
+                tickformat=",d"
+            )
+
+            fig.update_yaxes(
+                categoryorder="total ascending",
+                title=None
+            )
+
+            st.plotly_chart(
+                style_chart(
+                    fig,
+                    height=max(
+                        380,
+                        len(top) * 35
+                    )
+                ),
+                use_container_width=True
+            )
+
+            share = (
+                top_count / total_events * 100
+                if total_events > 0
+                else 0
+            )
+
+            st.info(
+                f"💡 {top_hashtag} accounts for "
+                f"{share:.2f}% of hashtag events "
+                f"in this window."
+            )
+
+        # ==========================================
+        # TAB 2: ACTIVITY TIMELINE
+        # ==========================================
+
+        with tab2:
+
+            section_title(
+                "Streaming Activity Over Time",
+                "Compare hashtag activity across available windows."
+            )
+
+            timeline = (
+                df.groupby(
+                    ["window_start", "window_end"],
+                    as_index=False
+                )
+                .agg(
+                    total_events=("count", "sum"),
+                    active_hashtags=("hashtag", "nunique")
+                )
+                .sort_values("window_start")
+            )
+
+            window_limit = st.selectbox(
+                "Number of recent windows",
+                [10, 20, 50, 100],
+                index=1,
+                key="live_timeline_limit"
+            )
+
+            timeline = timeline.tail(
+                window_limit
+            )
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric(
+                "Available Windows",
+                f"{len(windows):,}"
+            )
+
+            c2.metric(
+                "Displayed Windows",
+                f"{len(timeline):,}"
+            )
+
+            c3.metric(
+                "Peak Window Events",
+                f"{int(timeline['total_events'].max()):,}"
+            )
+
+            fig = px.line(
+                timeline,
+                x="window_start",
+                y="total_events",
+                markers=True,
+                title="Hashtag Events Over Time",
+                color_discrete_sequence=[PRIMARY],
+                labels={
+                    "window_start": "Window Start (UTC)",
+                    "total_events": "Hashtag Events"
+                }
+            )
+
+            fig.update_traces(
+                line=dict(width=3),
+                marker=dict(size=8)
+            )
+
+            st.plotly_chart(
+                style_chart(fig),
+                use_container_width=True
+            )
+
+            fig = px.bar(
+                timeline,
+                x="window_start",
+                y="active_hashtags",
+                title="Active Hashtags per Window",
+                color_discrete_sequence=["#A78BFA"],
+                labels={
+                    "window_start": "Window Start (UTC)",
+                    "active_hashtags": "Unique Hashtags"
+                }
+            )
+
+            st.plotly_chart(
+                style_chart(fig, height=350),
+                use_container_width=True
+            )
+
+            st.caption(
+                "Activity reflects simulated Kafka replay "
+                "timestamps and replay volume, not original "
+                "social media publication times."
+            )
+
+        # ==========================================
+        # TAB 3: DATA AND EXPORT
+        # ==========================================
+
+        with tab3:
+
+            section_title(
+                "Explore Streaming Records",
+                "Search hashtags and export the selected results."
+            )
+
+            search = st.text_input(
+                "Search hashtags",
+                placeholder="Enter a hashtag...",
+                key="live_search"
+            )
+
+            filtered = selected.copy()
+
+            if search.strip():
+
+                filtered = filtered[
+                    filtered["hashtag"].str.contains(
+                        search.strip().lstrip("#"),
+                        case=False,
+                        regex=False,
+                        na=False
+                    )
+                ]
+
+            if filtered.empty:
+
+                empty_state(
+                    "No matching hashtags",
+                    "Try another search term.",
+                    "🔍"
+                )
+
+            else:
+
+                filtered["share_percentage"] = (
+                    filtered["count"]
+                    / max(total_events, 1)
+                    * 100
+                ).round(2)
+
+                st.caption(
+                    f"{len(filtered):,} matching hashtags"
+                )
+
+                st.dataframe(
+                    filtered[
+                        [
+                            "hashtag",
+                            "count",
+                            "share_percentage"
+                        ]
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                    column_config={
+                        "hashtag":
+                            st.column_config.TextColumn(
+                                "Hashtag"
+                            ),
+                        "count":
+                            st.column_config.NumberColumn(
+                                "Event Count",
+                                format="%d"
+                            ),
+                        "share_percentage":
+                            st.column_config.ProgressColumn(
+                                "Window Share",
+                                format="%.2f%%",
+                                min_value=0,
+                                max_value=100
+                            )
+                    }
+                )
+
+                st.download_button(
+                    "⬇ Download Window CSV",
+                    data=filtered.to_csv(
+                        index=False
+                    ).encode("utf-8-sig"),
+                    file_name=(
+                        "streaming_"
+                        + window_start.strftime(
+                            "%Y%m%d_%H%M"
+                        )
+                        + ".csv"
+                    ),
+                    mime="text/csv",
+                    key="download_live_window"
+                )
+
+        # ==========================================
+        # TAB 4: STREAMING DETAILS
+        # ==========================================
+
+        with tab4:
+
+            section_title(
+                "Streaming Architecture",
+                "Understand how streaming results are generated."
+            )
+
+            st.markdown(
+                """
+                **Data Pipeline**
+
+                WASM Dataset → Kafka Producer →
+                Apache Kafka → Spark Structured Streaming →
+                MongoDB → Streamlit Dashboard
+                """
+            )
+
+            c1, c2, c3 = st.columns(3)
+
+            with c1:
+
+                metric_card(
+                    "Window Duration",
+                    "5 min",
+                    "⏱️",
+                    "Event-time window"
+                )
+
+            with c2:
+
+                metric_card(
+                    "Watermark",
+                    "10 min",
+                    "💧",
+                    "Event-time delay threshold"
+                )
+
+            with c3:
+
+                metric_card(
+                    "Kafka Topic",
+                    "arabtrend-posts",
+                    "📡",
+                    "Default streaming topic"
+                )
+
+            st.write("")
+
+            with st.expander(
+                "What is a time window?"
+            ):
+
+                st.write(
+                    "A time window groups streaming events "
+                    "into fixed five-minute intervals."
+                )
+
+            with st.expander(
+                "What is a watermark?"
+            ):
+
+                st.write(
+                    "Spark uses a watermark to manage late "
+                    "events and determine when old windows "
+                    "can be finalized."
+                )
+
+            with st.expander(
+                "Why are new results delayed?"
+            ):
+
+                st.write(
+                    "In sketches mode, results are stored "
+                    "after the event-time watermark passes "
+                    "the window end. The latest windows may "
+                    "remain open when the producer stops."
+                )
+
+            with st.expander(
+                "Are these real social media timestamps?"
+            ):
+
+                st.write(
+                    "No. WASM timestamps are simulated "
+                    "during Kafka replay because the dataset "
+                    "does not provide original event times."
+                )
+
+            st.warning(
+                "Auto refresh indicates dashboard polling, "
+                "not whether Kafka or Spark is currently running."
+            )
 
     live_content()

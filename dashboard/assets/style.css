@@ -1,0 +1,784 @@
+
+/* =========================================
+   ArabTrend Design System
+   ========================================= */
+
+:root {
+    --primary: #7C3AED;
+    --primary-light: #EDE9FE;
+    --primary-dark: #5B21B6;
+    --background: #F8FAFC;
+    --surface: #FFFFFF;
+    --text: #0F172A;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --success: #10B981;
+    --danger: #EF4444;
+    --warning: #F59E0B;
+}
+
+/* Main application */
+
+.stApp {
+    background-color: var(--background);
+}
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 1600px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+}
+
+/* Typography */
+
+h1, h2, h3 {
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+h2 {
+    font-size: 1.5rem;
+}
+
+h3 {
+    font-size: 1.15rem;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background: #0F172A;
+    border-right: 1px solid #1E293B;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] label {
+    color: #E2E8F0 !important;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: #334155;
+}
+
+/* Sidebar navigation */
+
+[data-testid="stSidebar"] [role="radiogroup"] {
+    gap: 5px;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    padding: 10px 12px;
+    border-radius: 9px;
+    transition: background 0.2s ease;
+    width: 100%;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+    background-color: #1E293B;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"]
+label:has(input:checked) {
+    background-color: #7C3AED;
+}
+
+/* Metric cards */
+
+[data-testid="stMetric"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    min-height: 120px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+
+[data-testid="stMetricLabel"] {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+[data-testid="stMetricValue"] {
+    color: var(--text);
+    font-weight: 750;
+    font-size: clamp(1.3rem, 2vw, 2rem);
+}
+
+/* Charts */
+
+[data-testid="stPlotlyChart"] {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03);
+}
+
+/* Tables */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Buttons */
+
+.stButton > button,
+.stDownloadButton > button {
+    border-radius: 9px;
+    font-weight: 600;
+    min-height: 42px;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+[data-testid="stSidebar"] .stButton > button {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    color: #F8FAFC;
+    width: 100%;
+}
+
+[data-testid="stSidebar"] .stButton > button:hover {
+    background-color: #334155;
+    border-color: #A78BFA;
+}
+
+/* Input fields */
+
+[data-baseweb="input"],
+[data-baseweb="select"] > div {
+    border-radius: 9px;
+}
+
+/* Tabs */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: #EEF2F7;
+    padding: 6px;
+    border-radius: 12px;
+    flex-wrap: wrap;
+}
+
+.stTabs [data-baseweb="tab"] {
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    color: #64748B;
+}
+
+.stTabs [aria-selected="true"] {
+    background-color: #FFFFFF;
+    color: var(--primary) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    display: none;
+}
+
+/* Expanders */
+
+[data-testid="stExpander"] {
+    background-color: var(--surface);
+    border-radius: 12px;
+}
+
+/* Custom page header */
+
+.at-page-header {
+    margin-bottom: 24px;
+    padding: 24px 28px;
+    background: linear-gradient(
+            120deg,
+            #FFFFFF,
+            #F5F3FF
+    );
+    border: 1px solid #E9E3FA;
+    border-radius: 16px;
+}
+
+.at-page-title {
+    font-size: 28px;
+    font-weight: 750;
+    color: #0F172A;
+    margin-bottom: 5px;
+}
+
+.at-page-description {
+    color: #64748B;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Custom metric cards */
+
+.at-metric-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 15px;
+    padding: 20px;
+    min-height: 150px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease;
+}
+
+.at-metric-card:hover {
+    transform: translateY(-3px);
+}
+
+.at-metric-icon {
+    background: #EDE9FE;
+    color: #7C3AED;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.at-metric-label {
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.at-metric-value {
+    color: #0F172A;
+    font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+    font-weight: 750;
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+}
+
+.at-metric-description {
+    font-size: 12px;
+    color: #64748B;
+}
+
+/* Sidebar branding */
+
+.at-brand {
+    padding: 12px 0 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.at-brand-icon {
+    background: linear-gradient(
+            135deg,
+            #7C3AED,
+            #A78BFA
+    );
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 23px;
+}
+
+.at-brand-name {
+    color: #FFFFFF;
+    font-size: 22px;
+    font-weight: 750;
+}
+
+.at-brand-description {
+    color: #94A3B8;
+    font-size: 11px;
+}
+
+/* Connection status */
+
+.at-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background: #1E293B;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #E2E8F0;
+}
+
+.at-status-dot {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+/* Empty states */
+
+.at-empty-state {
+    text-align: center;
+    background: #FFFFFF;
+    border: 1px dashed #CBD5E1;
+    border-radius: 16px;
+    padding: 45px 25px;
+    margin: 15px 0;
+}
+
+.at-empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+
+.at-empty-title {
+    font-size: 19px;
+    font-weight: 700;
+    color: #0F172A;
+}
+
+.at-empty-description {
+    color: #64748B;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+/* Footer */
+
+.at-footer {
+    border-top: 1px solid #E2E8F0;
+    margin-top: 40px;
+    padding: 20px 0;
+    text-align: center;
+    font-size: 12px;
+    color: #94A3B8;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .at-page-header {
+        padding: 18px;
+    }
+
+    .at-page-title {
+        font-size: 22px;
+    }
+
+    .at-metric-card {
+        padding: 15px;
+    }
+
+    [data-testid="stMetric"] {
+        padding: 15px;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+        padding: 8px 12px;
+    }
+}
+.at-metric-icon img,
+.at-header-icon img,
+.at-brand-icon img,
+.at-empty-icon img,
+.at-status img {
+    display: block !important;
+    object-fit: contain;
+    flex-shrink: 0;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.at-metric-icon img {
+    width: 24px;
+    height: 24px;
+}
+
+.at-header-icon img {
+    width: 30px;
+    height: 30px;
+}
+
+
+/* =========================================
+   ARABTREND - FINAL UI POLISH
+   ========================================= */
+
+:root {
+    --at-primary: #7C3AED;
+    --at-primary-light: #EDE9FE;
+    --at-text: #0F172A;
+    --at-muted: #64748B;
+    --at-border: #E2E8F0;
+    --at-background: #F8FAFC;
+}
+
+/* Main content */
+
+[data-testid="stMainBlockContainer"] {
+    max-width: 1800px;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+/* Arabic and English typography */
+
+[data-testid="stAppViewContainer"] {
+    font-family: "Inter", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+.at-metric-description,
+.at-page-description {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+/* Metric cards */
+
+.at-metric-card {
+    min-width: 0;
+    height: 100%;
+    transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            border-color 0.2s ease;
+}
+
+.at-metric-card:hover {
+    transform: translateY(-3px);
+    border-color: #C4B5FD;
+    box-shadow: 0 8px 24px rgba(124, 58, 237, 0.09);
+}
+
+.at-metric-value {
+    font-size: clamp(24px, 2.3vw, 36px);
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.at-metric-label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.at-metric-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Page header */
+
+.at-page-title {
+    font-size: clamp(24px, 2.5vw, 34px);
+    font-weight: 750;
+    letter-spacing: -0.7px;
+}
+
+.at-page-description {
+    color: var(--at-muted);
+    font-size: 14px;
+}
+
+/* Buttons */
+
+[data-testid="stButton"] button,
+[data-testid="stDownloadButton"] button {
+    border-radius: 10px;
+    min-height: 42px;
+    font-weight: 500;
+    transition:
+            background-color 0.2s ease,
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
+}
+
+[data-testid="stButton"] button:hover,
+[data-testid="stDownloadButton"] button:hover {
+    border-color: var(--at-primary);
+    color: var(--at-primary);
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.08);
+}
+
+/* Inputs and filters */
+
+[data-baseweb="input"],
+[data-baseweb="select"] > div {
+    border-radius: 10px !important;
+}
+
+[data-testid="stWidgetLabel"] p {
+    font-weight: 500;
+    font-size: 14px;
+}
+
+/* Tabs */
+
+[data-baseweb="tab-list"] {
+    gap: 8px;
+    overflow-x: auto;
+}
+
+[data-baseweb="tab"] {
+    padding: 12px 16px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+[data-baseweb="tab"][aria-selected="true"] {
+    color: var(--at-primary);
+}
+
+[data-baseweb="tab-highlight"] {
+    background-color: var(--at-primary);
+}
+
+/* Data tables */
+
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Plotly charts */
+
+[data-testid="stPlotlyChart"] {
+    min-width: 0;
+    border-radius: 14px;
+}
+
+[data-testid="stPlotlyChart"] .modebar {
+    background: transparent !important;
+}
+
+/* Expanders */
+
+[data-testid="stExpander"] {
+    border-radius: 12px;
+}
+
+/* Sidebar scrollbar */
+
+[data-testid="stSidebar"] ::-webkit-scrollbar {
+    width: 5px;
+}
+
+[data-testid="stSidebar"] ::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 10px;
+}
+
+/* Main scrollbar */
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+/* Keyboard accessibility */
+
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+    outline: 2px solid #8B5CF6;
+    outline-offset: 3px;
+}
+
+/* Tablet */
+
+@media screen and (max-width: 1024px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    .at-metric-card {
+        padding: 18px;
+    }
+
+    .at-metric-value {
+        font-size: 28px;
+    }
+}
+
+/* Mobile */
+
+@media screen and (max-width: 640px) {
+
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1rem;
+        padding-right: 1rem;
+        padding-top: 1.5rem;
+    }
+
+    .at-metric-card {
+        padding: 16px;
+    }
+
+    .at-metric-value {
+        font-size: 26px;
+    }
+
+    .at-page-title {
+        font-size: 24px;
+    }
+
+    .at-page-description {
+        font-size: 13px;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap;
+    }
+
+    [data-testid="stHorizontalBlock"]
+    > [data-testid="stColumn"] {
+        flex: 1 1 100% !important;
+        min-width: 0 !important;
+    }
+
+    [data-baseweb="tab"] {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+}
+
+/* Reduced motion accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .at-metric-card,
+    button {
+        transition: none !important;
+    }
+
+    .at-metric-card:hover {
+        transform: none;
+    }
+}
+
+/* =========================================
+   FOOTER
+   ========================================= */
+
+.at-footer {
+    margin-top: 48px;
+    padding: 24px 0 8px;
+    border-top: 1px solid #E2E8F0;
+}
+
+.at-footer-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.at-footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.at-footer-logo {
+    width: 44px;
+    height: 44px;
+    background: #EDE9FE;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.at-footer-name {
+    color: #0F172A;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.at-footer-description {
+    color: #64748B;
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.at-footer-version {
+    color: #7C3AED;
+    font-size: 12px;
+    font-weight: 600;
+    background: #EDE9FE;
+    padding: 5px 12px;
+    border-radius: 8px;
+}
+
+.at-footer-technologies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.at-tech-tag {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12px;
+}
+
+.at-footer-bottom {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #E2E8F0;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 12px;
+}
+
