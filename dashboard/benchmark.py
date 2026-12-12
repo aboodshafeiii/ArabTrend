@@ -4,10 +4,8 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 
-from database import (
-    DB_NAME,
-    get_benchmark_results
-)
+from database import DB_NAME, get_benchmark_results
+
 
 from components import (
     page_header,
@@ -76,20 +74,20 @@ def calculate_metrics(df):
 
     df["speedup"] = (
         df["exact_time_ms"]
-        / df["approx_time_ms"].replace(0, np.nan)
+        / df["approx_time_ms"].where(df["approx_time_ms"] > 0)
     )
 
     df["time_reduction_percentage"] = (
         1 - (
             df["approx_time_ms"]
-            / df["exact_time_ms"].replace(0, np.nan)
+            / df["exact_time_ms"].where(df["exact_time_ms"] > 0)
         )
     ) * 100
 
     df["memory_reduction_percentage"] = (
         1 - (
             df["approx_memory_bytes"]
-            / df["exact_memory_bytes"].replace(0, np.nan)
+            / df["exact_memory_bytes"].where(df["exact_memory_bytes"] > 0)
         )
     ) * 100
 
@@ -217,7 +215,7 @@ def render_benchmark_page():
     if DB_NAME != "arabtrend":
 
         st.info(
-            f"Viewing database: {DB_NAME}"
+            f"Viewing database: {DB_NAME}. Test results may be synthetic." if DB_NAME == "arabtrend_test" else f"Viewing database: {DB_NAME}"
         )
 
     if st.button(
@@ -312,9 +310,10 @@ def render_benchmark_page():
     if df.empty:
 
         empty_state(
-            "No valid benchmark records"
+            "No valid benchmark records",
+            "Check the stored benchmark results.",
+            "gauge"
         )
-
         return
 
     # ======================================
@@ -407,12 +406,10 @@ def render_benchmark_page():
     ]
 
     if len(selected) != 1:
-
         st.warning(
             "Expected exactly one benchmark result "
             "for the selected configuration."
         )
-
         return
 
     row = selected.iloc[0]
@@ -441,6 +438,7 @@ def render_benchmark_page():
     # SUMMARY METRICS
     # ======================================
 
+    st.subheader("Benchmark Summary")
     c1, c2, c3, c4 = st.columns(4)
 
     with c1:
